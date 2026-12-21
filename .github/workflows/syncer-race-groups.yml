@@ -1,0 +1,55 @@
+name: syncer-race-groups
+on:
+  push:
+    branches: [syncer-race-groups]
+permissions:
+  contents: read
+jobs:
+  ranges:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: ranges
+        shell: bash
+        run: |
+          go test -timeout=25m -race -v ./syncer -run '^TestSync_(NoReorg|SpecificStart)$'
+  reorg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: reorg
+        shell: bash
+        run: |
+          go test -timeout=25m -race -v ./syncer -run '^TestSync_(Reorg|ManualReorg)$'
+  lifecycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: lifecycle
+        shell: bash
+        run: |
+          go test -timeout=25m -race -v ./syncer -run '^Test(ProcessBlock|SyncRangeStopsFetchersOnHandlerError|Sync_(Cancel|Dynamic|DynamicOverhead))$'
