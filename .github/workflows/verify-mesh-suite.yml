@@ -1,0 +1,44 @@
+name: verify-mesh-suite
+on:
+  push:
+    branches: [verify-mesh-suite]
+permissions:
+  contents: read
+jobs:
+  project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: project
+        shell: bash
+        run: |
+          make build
+          make test
+          go test ./...
+  upstream:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: upstream
+        shell: bash
+        run: |
+          git restore --source=HEAD~2 syncer/syncer.go syncer/syncer_test.go
+          git diff --exit-code HEAD~2 -- '*.go'
+          git rev-parse HEAD~2
+          go test -count=25 ./constructor/dsl
