@@ -1,0 +1,80 @@
+name: verify-mesh-packages
+on:
+  push:
+    branches: [verify-mesh-packages]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          git restore --source=HEAD~2 syncer/syncer.go syncer/syncer_test.go
+          git diff --exit-code HEAD~2 -- '*.go'
+          git rev-parse HEAD~2
+          go test -count=1 ./constructor/dsl | tee /tmp/baseline
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: types
+        shell: bash
+        run: |
+          cd types
+          go test ./...
+  remaining:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: remaining
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The syncer package was tested by make test. Check all other root packages as well.
+          go list ./... | grep -vE '/(syncer|constructor/dsl)$' | xargs go test
+          go vet ./syncer
+          go test -race -count=100 -run '^TestSyncRangeStopsFetchersOnHandlerError$' ./syncer
+  dsl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.19.13"
+          cache: false
+      - name: dsl
+        shell: bash
+        run: |
+          go test -count=1 ./constructor/dsl
